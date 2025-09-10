@@ -1,0 +1,41 @@
+services:
+  container-exporter:
+    build: .
+    image: container-exporter:latest
+    container_name: container-exporter
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      # Mount the Docker socket read-only — we only ever read, never write.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "9090"
+      LOG_LEVEL: "info"
+      SCRAPE_TIMEOUT: "10s"
+      COLLECT_INTERVAL: "15s"
+      # Override to connect to a remote Docker daemon:
+      # DOCKER_HOST: "tcp://remote-host:2376"
+    healthcheck:
+      test: ["CMD", "/cxp", "-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  # Optional: local Prometheus scraping the exporter
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - container-exporter
+    profiles:
+      - observability  # only started with: docker compose --profile observability up
