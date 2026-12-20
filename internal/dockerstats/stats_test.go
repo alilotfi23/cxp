@@ -275,3 +275,36 @@ func TestDiskIOLowercaseMultipleDevices(t *testing.T) {
 		t.Fatalf("DiskIO = (%v, %v), want (42, 209715200)", r, w)
 	}
 }
+
+func TestMemoryWorkingSet(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		stats              map[string]uint64
+		usage, limit, want uint64
+	}{
+		{"v1", map[string]uint64{"total_inactive_file": 30, "inactive_file": 5}, 100, 200, 70},
+		{"v2", map[string]uint64{"inactive_file": 104861696}, 108347392, 7510540288, 3485696},
+		{"zero inactive", map[string]uint64{"inactive_file": 0, "cache": 20}, 100, 200, 100},
+		{"legacy", map[string]uint64{"cache": 20}, 100, 200, 80},
+		{"missing", nil, 100, 200, 100},
+		{"invalid", map[string]uint64{"inactive_file": 101}, 100, 200, 100},
+		{"zero limit", nil, 100, 0, 100},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var s dtypes.StatsJSON
+			s.MemoryStats.Stats = tc.stats
+			s.MemoryStats.Usage = tc.usage
+			s.MemoryStats.Limit = tc.limit
+			if got := dockerstats.MemBytes(&s); got != float64(tc.want) {
+				t.Errorf("bytes = %v, want %d", got, tc.want)
+			}
+			var want float64
+			if tc.limit != 0 {
+				want = float64(tc.want) / float64(tc.limit) * 100
+			}
+			if got := dockerstats.MemPercent(&s); got != want {
+				t.Errorf("percent = %v, want %v", got, want)
+			}
+		})
+	}
+}
