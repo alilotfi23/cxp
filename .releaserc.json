@@ -1,7 +1,28 @@
 {
-  "branches": ["main"],
+  "branches": [
+    "main"
+  ],
   "plugins": [
-    "@semantic-release/commit-analyzer",
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "angular",
+        "releaseRules": [
+          {
+            "type": "feat",
+            "release": "minor"
+          },
+          {
+            "type": "fix",
+            "release": "patch"
+          },
+          {
+            "type": "perf",
+            "release": "patch"
+          }
+        ]
+      }
+    ],
     "@semantic-release/release-notes-generator",
     "@semantic-release/github",
     [
@@ -10,9 +31,5 @@
         "prepareCmd": "echo ${nextRelease.version} > .VERSION"
       }
     ]
-  ],
-  "releaseRules": {
-    ":feat:": "minor",
-    ":fix:": "patch"
-  }
+  ]
 }
