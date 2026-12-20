@@ -6,17 +6,17 @@ FROM golang:1.25-alpine AS builder
 
 # CGO disabled → pure Go, no libc dependency → can run in scratch
 # Pin toolchain to avoid auto-switching issues (e.g. missing "covdata" tool)
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=go1.25.0
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=local
 
 WORKDIR /src
 
 # Download deps first for layer caching
 COPY go.mod go.sum ./
-RUN go mod download
+RUN go mod download && go mod verify
 
 COPY . .
 
-RUN go build \
+RUN go build -mod=readonly \
     -trimpath \
     -ldflags="-s -w" \
     -o /cxp \
