@@ -6,6 +6,7 @@ package dockerstats
 import (
 	"encoding/json"
 	"io"
+	"strings"
 
 	dtypes "github.com/docker/docker/api/types"
 )
@@ -71,10 +72,10 @@ func MemBytes(s *dtypes.StatsJSON) float64 {
 // DiskIO returns cumulative read and write bytes across all block devices.
 func DiskIO(s *dtypes.StatsJSON) (readBytes, writeBytes float64) {
 	for _, entry := range s.BlkioStats.IoServiceBytesRecursive {
-		switch entry.Op {
-		case "Read":
+		switch strings.ToLower(entry.Op) {
+		case "read":
 			readBytes += float64(entry.Value)
-		case "Write":
+		case "write":
 			writeBytes += float64(entry.Value)
 		}
 	}

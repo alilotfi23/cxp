@@ -259,3 +259,19 @@ func TestParse(t *testing.T) {
 		t.Errorf("DiskReadBytes = %.0f, want 123456", st.DiskReadBytes)
 	}
 }
+
+func TestDiskIOLowercaseMultipleDevices(t *testing.T) {
+	var s dtypes.StatsJSON
+	data := `{"blkio_stats":{"io_service_bytes_recursive":[
+		{"major":259,"minor":0,"op":"read","value":42},
+		{"major":259,"minor":0,"op":"write","value":104857600},
+		{"major":254,"minor":1,"op":"write","value":104857600},
+		{"op":"total","value":209715242}
+	]}}`
+	if err := json.Unmarshal([]byte(data), &s); err != nil {
+		t.Fatal(err)
+	}
+	if r, w := dockerstats.DiskIO(&s); r != 42 || w != 209715200 {
+		t.Fatalf("DiskIO = (%v, %v), want (42, 209715200)", r, w)
+	}
+}
