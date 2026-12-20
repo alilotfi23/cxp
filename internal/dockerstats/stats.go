@@ -51,22 +51,31 @@ func CPUPercent(s *dtypes.StatsJSON) float64 {
 	return (cpuDelta / systemDelta) * numCPUs * 100.0
 }
 
-// MemPercent returns used memory as a percentage of the container's memory limit.
-func MemPercent(s *dtypes.StatsJSON) float64 {
-	// MemoryStats.Usage includes cache; subtract cache for "real" usage.
-	cache := s.MemoryStats.Stats["cache"]
-	used := float64(s.MemoryStats.Usage) - float64(cache)
-	limit := float64(s.MemoryStats.Limit)
-	if limit == 0 {
-		return 0
+// workingSetBytes prefers cgroup v1 and v2 inactive file counts over legacy cache.
+func workingSetBytes(s *dtypes.StatsJSON) uint64 {
+	usage := s.MemoryStats.Usage
+	for _, key := range []string{"total_inactive_file", "inactive_file", "cache"} {
+		if value, ok := s.MemoryStats.Stats[key]; ok {
+			if value <= usage {
+				return usage - value
+			}
+			return usage
+		}
 	}
-	return (used / limit) * 100.0
+	return usage
 }
 
-// MemBytes returns the working-set memory usage in bytes (usage minus cache).
+// MemPercent returns the working set as a percentage of the memory limit.
+func MemPercent(s *dtypes.StatsJSON) float64 {
+	if s.MemoryStats.Limit == 0 {
+		return 0
+	}
+	return MemBytes(s) / float64(s.MemoryStats.Limit) * 100
+}
+
+// MemBytes returns the working-set memory usage in bytes.
 func MemBytes(s *dtypes.StatsJSON) float64 {
-	cache := s.MemoryStats.Stats["cache"]
-	return float64(s.MemoryStats.Usage) - float64(cache)
+	return float64(workingSetBytes(s))
 }
 
 // DiskIO returns cumulative read and write bytes across all block devices.
