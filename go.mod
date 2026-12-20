@@ -5,6 +5,7 @@ go 1.25.0
 toolchain go1.25.0
 
 require (
+	golang.org/x/time v0.12.0 // indirect
 	github.com/docker/docker v26.1.4+incompatible
 	github.com/prometheus/client_golang v1.19.1
 	golang.org/x/sync v0.7.0
